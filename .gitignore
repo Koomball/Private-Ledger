@@ -4,3 +4,4 @@ ledger.nail.part
 *.nail.part
 tools/seed-real.naja
 .naja/
+start-ledger.cmd

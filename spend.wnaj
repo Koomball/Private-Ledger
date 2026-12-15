@@ -1,0 +1,23 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- POST /spend: a one-off purchase.
+$use[ledger]
+$if[$request[method] != "POST"]
+  $redirect[/]
+$endif
+$let[d;$ldLoad]
+$let[date;$trim[$request[form.date]]]
+$let[name;$trim[$request[form.name]]]
+$let[group;$trim[$request[form.group]]]
+$let[aud;$ldAmount[$request[form.aud]]]
+$if[$ldIsDate[$!date] == false]
+  $ldProblem[The date must be written YYYY-MM-DD, like 2027-01-02.]
+$elseif[$!name == "" || $!group == ""]
+  $ldProblem[Say what it was and which group it belongs to.]
+$elseif[$!aud == nil]
+  $ldProblem[The AU$ amount must be a number above 0, like 49.95.]
+$else
+  $ldAddGroup[$!d;$!group]
+  $push[$!d.spent;$table[id;$ldNewId[$!d];date;$!date;name;$!name;group;$!group;aud;$!aud;cost;0;note;$trim[$request[form.note]]]]
+  $ldSave[$!d]
+  $redirect[/]
+$endif

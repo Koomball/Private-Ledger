@@ -1,0 +1,23 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- POST /pay?id=<cost>: a payment of a recurring cost. It goes into `spent` and the cost's next date moves on.
+$use[ledger]
+$if[$request[method] != "POST"]
+  $redirect[/]
+$endif
+$let[d;$ldLoad]
+$let[c;$ldFindCost[$!d;$number[$request[query.id]]]]
+$let[date;$trim[$request[form.date]]]
+$let[aud;$ldAmount[$request[form.aud]]]
+$if[$!c == nil]
+  $ldProblem[There is no such cost in the ledger.]
+$elseif[$ldIsDate[$!date] == false]
+  $ldProblem[The date must be written YYYY-MM-DD, like 2027-01-02.]
+$elseif[$!aud == nil]
+  $ldProblem[The AU$ amount must be a number above 0, like 12.50.]
+$else
+  $push[$!d.spent;$table[id;$ldNewId[$!d];date;$!date;name;$!c.name;group;$!c.group;aud;$!aud;cost;$!c.id;note;""]]
+  $-- The next date moves one period past the date it was due (paying early or late keeps the billing day).
+  $set[c.next;$ldNextDate[$!c.next;$!c.every;$!c.day]]
+  $ldSave[$!d]
+  $redirect[/]
+$endif

@@ -1,0 +1,16 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- Makes ../ledger.nail with made-up example costs, to try the ledger: naja run tools/example.naja
+$-- It will not write over a ledger that is already there.
+$if[$exists[../ledger.nail]]
+  $print[ledger.nail is already there: nothing written.]
+  $exit[1]
+$endif
+$function[cost;id;name;group;amount;currency;every;next]
+  $return[$table[id;$!id;name;$!name;group;$!group;amount;$!amount;currency;$!currency;every;$!every;next;$!next;day;$number[$slice[$!next;9;10]];note;""]]
+$endfunction
+$let[h;Home]
+$let[w;Work]
+$let[costs;$list[$cost[1;example.com domain;$!w;20;AUD;year;2027-06-01];$cost[2;Web server;$!w;15;USD;month;2027-01-10];$cost[3;Music streaming;$!h;12.99;AUD;month;2027-01-20]]]
+$let[spent;$list[$table[id;4;date;2026-12-10;name;Web server;group;$!w;aud;23.40;cost;2;note;""]]]
+$writeFile[../ledger.nail;$toNail[$table[groups;$list[$!w;$!h];costs;$!costs;spent;$!spent;nextId;5]]]
+$print[ledger.nail written with example costs.]

@@ -1,0 +1,228 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- The ledger: one NAIL file (ledger.nail beside the pages) with
+$--   groups: the names costs are grouped under
+$--   costs:  recurring costs { id, name, group, amount, currency, every (month|year), next (YYYY-MM-DD), day, note }
+$--   spent:  money that went out { id, date, name, group, aud, cost (the cost's id, or 0 for a one-off), note }
+$--   nextId: the next free id
+$-- Amounts in `spent` are what the bank took, in AU$. A cost in another currency shows its last payment's AU$ as an
+$-- estimate, and nothing until it has been paid once.
+$use[webnaja]
+
+$function[ldFile]
+  $return[ledger.nail]
+$endfunction
+
+$function[ldLoad]
+  $if[$exists[$ldFile] == false]
+    $return[$table[groups;$list;costs;$list;spent;$list;nextId;1]]
+  $endif
+  $let[d;$fromNail[$readFile[$ldFile]]]
+  $-- an empty list is written as nothing in NAIL, so it can come back as nil or text
+  $each[k;$list[groups;costs;spent]]
+    $if[$type[$item[$!d;$!k]] != "list"]
+      $insert[$!d;$!k;$list]
+    $endif
+  $endeach
+  $return[$!d]
+$endfunction
+
+$-- Written to a .part file first, so a half-written ledger is never left behind.
+$function[ldSave;d]
+  $writeFile[$concat[$ldFile;.part];$toNail[$!d]]
+  $moveFile[$concat[$ldFile;.part];$ldFile]
+$endfunction
+
+$function[ldNewId;d]
+  $let[id;$!d.nextId]
+  $set[d.nextId;$sum[$!id;1]]
+  $return[$!id]
+$endfunction
+
+$function[ldMoney;n]
+  $return[$decimals[$!n;2]]
+$endfunction
+
+$function[ldShowAmount;c]
+  $if[$!c.currency == "AUD"]
+    $return[$concat[AU$;$ldMoney[$!c.amount]]]
+  $endif
+  $return[$concat[$!c.currency;" ";$ldMoney[$!c.amount]]]
+$endfunction
+
+$-- true when the text is a real date written YYYY-MM-DD
+$function[ldIsDate;t]
+  $if[$type[$!t] != "text" || $count[$!t] != 10]
+    $return[false]
+  $endif
+  $return[$fromIsoDate[$!t] != nil]
+$endfunction
+
+$function[ldMonthName;m]
+  $return[$item[$list[Jan;Feb;Mar;Apr;May;Jun;Jul;Aug;Sep;Oct;Nov;Dec];$!m]]
+$endfunction
+
+$-- 2027-01-02 as "2 Jan 2027"
+$function[ldNiceDate;t]
+  $if[$ldIsDate[$!t] == false]
+    $return[$!t]
+  $endif
+  $return[$concat[$number[$slice[$!t;9;10]];" ";$ldMonthName[$number[$slice[$!t;6;7]]];" ";$slice[$!t;1;4]]]
+$endfunction
+
+$function[ldToday]
+  $return[$date[YYYY-MM-DD]]
+$endfunction
+
+$-- Whole days from today to the date (0 today, below 0 when it has passed).
+$function[ldDaysUntil;t]
+  $return[$round[$div[$sub[$fromIsoDate[$!t];$fromIsoDate[$ldToday]];86400]]]
+$endfunction
+
+$function[ldDaysInMonth;y;m]
+  $if[$!m == 2]
+    $if[($mod[$!y;4] == 0 && $mod[$!y;100] != 0) || $mod[$!y;400] == 0]
+      $return[29]
+    $endif
+    $return[28]
+  $endif
+  $if[$contains[$list[4;6;9;11];$!m]]
+    $return[30]
+  $endif
+  $return[31]
+$endfunction
+
+$function[ldTwo;n]
+  $if[$!n < 10]
+    $return[$concat[0;$!n]]
+  $endif
+  $return[$text[$!n]]
+$endfunction
+
+$-- The date one period (month or year) on, kept on the cost's own day where the month has it (31 Jan -> 28 Feb -> 31 Mar).
+$function[ldNextDate;t;every;day]
+  $let[y;$number[$slice[$!t;1;4]]]
+  $let[m;$number[$slice[$!t;6;7]]]
+  $if[$!every == "year"]
+    $set[y;$sum[$!y;1]]
+  $else
+    $set[m;$sum[$!m;1]]
+    $if[$!m > 12]
+      $set[m;1]
+      $set[y;$sum[$!y;1]]
+    $endif
+  $endif
+  $let[d;$min[$!day;$ldDaysInMonth[$!y;$!m]]]
+  $return[$concat[$!y;-;$ldTwo[$!m];-;$ldTwo[$!d]]]
+$endfunction
+
+$-- The AU$ a cost comes to: its own amount in AU$, or the last AU$ paid for it; nil when that is not known yet.
+$function[ldAud;c;d]
+  $if[$!c.currency == "AUD"]
+    $return[$!c.amount]
+  $endif
+  $let[last;nil]
+  $each[s;$!d.spent]
+    $if[$!s.cost == $!c.id]
+      $if[$!last == nil || $!s.date >= $!last.date]
+        $set[last;$!s]
+      $endif
+    $endif
+  $endeach
+  $if[$!last == nil]
+    $return[nil]
+  $endif
+  $return[$!last.aud]
+$endfunction
+
+$function[ldPerMonth;aud;every]
+  $if[$!every == "year"]
+    $return[$div[$!aud;12]]
+  $endif
+  $return[$!aud]
+$endfunction
+
+$function[ldPerYear;aud;every]
+  $if[$!every == "year"]
+    $return[$!aud]
+  $endif
+  $return[$mul[$!aud;12]]
+$endfunction
+
+$function[ldFindCost;d;id]
+  $each[c;$!d.costs]
+    $if[$!c.id == $!id]
+      $return[$!c]
+    $endif
+  $endeach
+  $return[nil]
+$endfunction
+
+$-- Totals for a list of costs: AU$ a month, AU$ a year, and the costs not counted (no AU$ known yet).
+$function[ldTotals;costs;d]
+  $let[month;0]
+  $let[year;0]
+  $let[unknown;$list]
+  $each[c;$!costs]
+    $let[aud;$ldAud[$!c;$!d]]
+    $if[$!aud == nil]
+      $push[$!unknown;$!c]
+    $else
+      $set[month;$sum[$!month;$ldPerMonth[$!aud;$!c.every]]]
+      $set[year;$sum[$!year;$ldPerYear[$!aud;$!c.every]]]
+    $endif
+  $endeach
+  $return[$table[month;$!month;year;$!year;unknown;$!unknown]]
+$endfunction
+
+$function[ldCostsIn;d;group]
+  $let[out;$list]
+  $each[c;$!d.costs]
+    $if[$!c.group == $!group]
+      $push[$!out;$!c]
+    $endif
+  $endeach
+  $return[$!out]
+$endfunction
+
+$-- Money that went out in a period: "2026" for a year or "2026-12" for a month.
+$function[ldSpentIn;d;period]
+  $let[total;0]
+  $each[s;$!d.spent]
+    $if[$startsWith[$!s.date;$!period]]
+      $set[total;$sum[$!total;$!s.aud]]
+    $endif
+  $endeach
+  $return[$!total]
+$endfunction
+
+$-- ---- Saving (the pages pay, spend and cost) -------------------------------------------------------------------
+
+$-- An amount typed in a form as a number above 0 with at most 2 places, or nil.
+$function[ldAmount;t]
+  $let[n;nil]
+  $try
+    $set[n;$number[$trim[$!t]]]
+  $catch
+    $return[nil]
+  $endtry
+  $if[$type[$!n] != "number" || $!n <= 0]
+    $return[nil]
+  $endif
+  $return[$round[$!n;2]]
+$endfunction
+
+$-- A page that says what was wrong, with a way back. Nothing is saved.
+$function[ldProblem;why]
+  $status[400]
+  $page[Not saved;index=no]
+    $heading[Not saved]
+    $paragraph[$!why;marks=no]
+    $link[Back to the ledger;/]
+  $endpage
+$endfunction
+
+$function[ldAddGroup;d;group]
+  $if[$contains[$!d.groups;$!group] == false]
+    $push[$!d.groups;$!group]
+  $endif
+$endfunction

@@ -1,0 +1,6 @@
+# Your own ledger stays on your computer: never commit it.
+ledger.nail
+ledger.nail.part
+*.nail.part
+tools/seed-real.naja
+.naja/

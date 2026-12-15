@@ -1,0 +1,29 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- POST /cost: a new recurring cost.
+$use[ledger]
+$if[$request[method] != "POST"]
+  $redirect[/]
+$endif
+$let[d;$ldLoad]
+$let[name;$trim[$request[form.name]]]
+$let[group;$trim[$request[form.group]]]
+$let[amount;$ldAmount[$request[form.amount]]]
+$let[currency;$upper[$trim[$request[form.currency]]]]
+$let[every;$lower[$trim[$request[form.every]]]]
+$let[next;$trim[$request[form.next]]]
+$if[$!name == "" || $!group == ""]
+  $ldProblem[Give the cost a name and a group.]
+$elseif[$!amount == nil]
+  $ldProblem[The amount must be a number above 0, like 15 or 12.50.]
+$elseif[$count[$!currency] != 3]
+  $ldProblem[The currency is its three-letter code, like AUD or USD.]
+$elseif[$!every != "month" && $!every != "year"]
+  $ldProblem[Paid every must be month or year.]
+$elseif[$ldIsDate[$!next] == false]
+  $ldProblem[The next payment must be written YYYY-MM-DD, like 2027-01-02.]
+$else
+  $ldAddGroup[$!d;$!group]
+  $push[$!d.costs;$table[id;$ldNewId[$!d];name;$!name;group;$!group;amount;$!amount;currency;$!currency;every;$!every;next;$!next;day;$number[$slice[$!next;9;10]];note;""]]
+  $ldSave[$!d]
+  $redirect[/]
+$endif

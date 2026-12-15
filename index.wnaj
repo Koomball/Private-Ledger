@@ -1,0 +1,108 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- The ledger: what our recurring costs come to, what is due next, and what went out.
+$use[ledger]
+$let[d;$ldLoad]
+$let[all;$ldTotals[$!d.costs;$!d]]
+$let[today;$ldToday]
+$page[Ledger;index=no]
+  $heading[Ledger]
+  $paragraph[Recurring costs come to **AU$$ldMoney[$!all.month] a month**, or AU$$ldMoney[$!all.year] a year (yearly costs spread over 12 months).]
+  $each[c;$!all.unknown]
+    $paragraph[Not counted yet: $!c.name ($ldShowAmount[$!c] a $!c.every). Record its first payment to give it an AU$ amount.;marks=no]
+  $endeach
+  $paragraph[Spent this month: AU$$ldMoney[$ldSpentIn[$!d;$slice[$!today;1;7]]]. This year: AU$$ldMoney[$ldSpentIn[$!d;$slice[$!today;1;4]]].]
+
+  $section
+    $heading[Due soon]
+    $paragraph[Costs due in the next 45 days, or late. Record each payment with the AU$ the bank took.]
+    $let[later;$list]
+    $each[c;$sort[$!d.costs;next]]
+      $let[days;$ldDaysUntil[$!c.next]]
+      $if[$!days > 45]
+        $push[$!later;$!c]
+        $continue
+      $endif
+      $let[when;$concat[in;" ";$!days;" ";days]]
+      $if[$!days == 0]
+        $set[when;today]
+      $elseif[$!days == 1]
+        $set[when;tomorrow]
+      $elseif[$!days < 0]
+        $set[when;$concat[$abs[$!days];" ";days late]]
+      $endif
+      $let[guess;$ldAud[$!c;$!d]]
+      $let[value;""]
+      $if[$!guess != nil]
+        $set[value;$ldMoney[$!guess]]
+      $endif
+      $heading[$!c.name: $ldShowAmount[$!c], due $ldNiceDate[$!c.next] ($!when);3]
+      $form[$concat[/pay?id=;$!c.id];method=post]
+        $row[align=end]
+          $input[date;Paid on;value=$!c.next;placeholder=YYYY-MM-DD;required=yes]
+          $input[aud;AU$ taken;type=number;value=$!value;required=yes]
+          $button[Record payment]
+        $endrow
+      $endform
+    $endeach
+    $if[$count[$!later] > 0]
+      $heading[Later;3]
+      $items
+        $each[c;$!later]
+          $paragraph[$ldNiceDate[$!c.next]: $!c.name, $ldShowAmount[$!c];marks=no]
+        $endeach
+      $enditems
+    $endif
+  $endsection
+
+  $section
+    $heading[Recurring costs]
+    $each[g;$!d.groups]
+      $let[cs;$ldCostsIn[$!d;$!g]]
+      $let[t;$ldTotals[$!cs;$!d]]
+      $heading[$!g: AU$$ldMoney[$!t.month] a month, AU$$ldMoney[$!t.year] a year;3]
+      $items
+        $each[c;$!cs]
+          $paragraph[$!c.name: $ldShowAmount[$!c] a $!c.every, next $ldNiceDate[$!c.next];marks=no]
+        $endeach
+      $enditems
+    $endeach
+  $endsection
+
+  $section
+    $heading[Spent]
+    $if[$count[$!d.spent] == 0]
+      $paragraph[Nothing recorded yet.]
+    $endif
+    $items
+      $each[s;$sort[$!d.spent;date;order=down]]
+        $paragraph[$ldNiceDate[$!s.date]: $!s.name ($!s.group), AU$$ldMoney[$!s.aud] $!s.note;marks=no]
+      $endeach
+    $enditems
+  $endsection
+
+  $section
+    $heading[Add a one-off purchase]
+    $form[/spend;method=post]
+      $input[date;Date;value=$!today;placeholder=YYYY-MM-DD;required=yes]
+      $input[name;What it was;required=yes]
+      $input[group;Group;placeholder=$join[$!d.groups;" or "];required=yes]
+      $input[aud;AU$ taken;type=number;required=yes]
+      $input[note;Note (optional)]
+      $button[Add purchase;look=primary]
+    $endform
+  $endsection
+
+  $section
+    $heading[Add a recurring cost]
+    $form[/cost;method=post]
+      $input[name;Name;required=yes]
+      $input[group;Group;placeholder=$join[$!d.groups;" or "];required=yes]
+      $input[amount;Amount;type=number;required=yes]
+      $input[currency;Currency;value=AUD;placeholder=AUD or USD;required=yes]
+      $input[every;Paid every;value=month;placeholder=month or year;required=yes]
+      $input[next;Next payment;placeholder=YYYY-MM-DD;required=yes]
+      $button[Add cost;look=primary]
+    $endform
+  $endsection
+  $paragraph[Changes to a cost or a wrong entry: edit ledger.nail in a text editor, then refresh this page.]
+$endpage

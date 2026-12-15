@@ -6,6 +6,8 @@ NAIL file beside the pages, and nothing goes online.
 
 ## Run it
 
+It needs a Workbench build of Najova (`njim channel wb`): its look uses `$style` and `$theme`, which Release Candidate builds keep back for now.
+
 ```
 naja run tools/example.naja     # optional: a ledger.nail with made-up costs to try it with
 naja serve . --port=8790
@@ -29,7 +31,8 @@ To change a cost or fix a wrong entry, edit `ledger.nail` in a text editor and r
 
 ## Files
 
-- `index.wnaj`: the ledger page
+- `index.wnaj`: the ledger page (on wide screens: due soon and recurring costs on the left, spent and the entry forms on the right)
+- `modules/look.naja`: the look (theme and styles)
 - `pay.wnaj`, `spend.wnaj`, `cost.wnaj`: record a payment, add a one-off purchase, add a recurring cost
 - `modules/ledger.naja`: loading, saving, dates and totals
 - `tools/example.naja`: an example ledger

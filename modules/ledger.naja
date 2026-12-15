@@ -7,6 +7,7 @@ $--   nextId: the next free id
 $-- Amounts in `spent` are what the bank took, in AU$. A cost in another currency shows its last payment's AU$ as an
 $-- estimate, and nothing until it has been paid once.
 $use[webnaja]
+$use[look]
 
 $function[ldFile]
   $return[ledger.nail]
@@ -38,7 +39,23 @@ $function[ldNewId;d]
   $return[$!id]
 $endfunction
 
+$-- Money to read: 2 places and thousands separators (2,400.80). For a form field use $ldNum (no separators).
 $function[ldMoney;n]
+  $let[parts;$split[$decimals[$abs[$!n];2];.]]
+  $let[whole;$item[$!parts;1]]
+  $let[out;""]
+  $while[$count[$!whole] > 3]
+    $set[out;$concat[,;$slice[$!whole;-3];$!out]]
+    $set[whole;$slice[$!whole;1;-4]]
+  $endwhile
+  $let[sign;""]
+  $if[$!n < 0]
+    $set[sign;-]
+  $endif
+  $return[$concat[$!sign;$!whole;$!out;.;$item[$!parts;2]]]
+$endfunction
+
+$function[ldNum;n]
   $return[$decimals[$!n;2]]
 $endfunction
 
@@ -214,7 +231,7 @@ $endfunction
 $-- A page that says what was wrong, with a way back. Nothing is saved.
 $function[ldProblem;why]
   $status[400]
-  $page[Not saved;index=no]
+  $page[Not saved;index=no;style=ledger]
     $heading[Not saved]
     $paragraph[$!why;marks=no]
     $link[Back to the ledger;/]
@@ -225,4 +242,12 @@ $function[ldAddGroup;d;group]
   $if[$contains[$!d.groups;$!group] == false]
     $push[$!d.groups;$!group]
   $endif
+$endfunction
+
+$-- 2027-01-02 as "2 Jan" (for dates close enough that the year goes without saying)
+$function[ldShortDate;t]
+  $if[$ldIsDate[$!t] == false]
+    $return[$!t]
+  $endif
+  $return[$concat[$number[$slice[$!t;9;10]];" ";$ldMonthName[$number[$slice[$!t;6;7]]]]]
 $endfunction

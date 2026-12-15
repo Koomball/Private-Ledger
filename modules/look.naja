@@ -1,0 +1,178 @@
+$-- Copyright 2026 MENZEEKO. Licensed under the Apache License, Version 2.0 (see LICENSE).
+$-- The ledger's look: dense and quiet. Small side margins, two columns on wide screens, hairline rows, money
+$-- right-aligned in tabular figures, one green accent for actions. Needs a Workbench build of Najova ($style, $theme).
+$use[webnaja]
+
+$theme
+  page = #fbfbfa
+  page = #121413 ; dark
+  text = #1b1e1c
+  text = #e7eae8 ; dark
+  muted = #5f6662
+  muted = #9aa39e ; dark
+  surface = #f0f1ef
+  surface = #1c1f1d ; dark
+  border = #e2e4e1
+  border = #2a2e2c ; dark
+  accent = #1f6f4a
+  accent = #5fcf98 ; dark
+  on-accent = #ffffff
+  on-accent = #0d1a13 ; dark
+  radius = 6
+  warn = #a24a07
+  warn = #ffb067 ; dark
+$endtheme
+
+$-- the page: 12-16 px side margins instead of up to 48, and the whole width
+$style[ledger]
+  max-width = none
+  padding = 12 16 32
+  font-variant-numeric = tabular-nums
+  line-height = 1.45
+$endstyle
+
+$-- what it all comes to, in one strip of figures
+$style[figures]
+  gap = 8 32
+  padding-bottom = 12
+  border-bottom = 1px solid theme.border
+$endstyle
+
+$style[figLabel]
+  font-size = 0.8125rem
+  color = theme.muted
+$endstyle
+
+$style[figValue]
+  font-size = 1.375rem
+  font-weight = 650
+$endstyle
+
+$-- two columns from 960 px: the work on the left, the history and the entry forms on the right
+$style[main]
+  grid-template-columns = minmax(0,3fr) minmax(320px,2fr)
+  gap = 16 32
+  align-items = start
+  grid-template-columns = minmax(0,1fr) ; below 960
+$endstyle
+
+$style[part]
+  min-width = 0
+  font-size = 1rem ; for heading
+  font-weight = 650 ; for heading
+  padding-bottom = 4 ; for heading
+  border-bottom = 1px solid theme.border ; for heading
+  margin-top = 12 ; for heading
+$endstyle
+
+$style[sub]
+  font-size = 0.875rem
+  font-weight = 600
+  margin-top = 18
+  border-bottom = 0
+  padding-bottom = 0
+$endstyle
+
+$style[note]
+  font-size = 0.875rem
+  color = theme.muted
+$endstyle
+
+$style[late]
+  color = theme.warn
+  font-weight = 600
+$endstyle
+
+$-- tables: no frame and no filled header, text left, the money in the last column right, one line a row
+$style[money]
+  overflow-x = auto
+  border = 0
+  border-radius = 0
+  padding = 5 12 5 0 ; for cell
+  border-bottom = 1px solid theme.border ; for cell
+  white-space = nowrap ; for cell
+  vertical-align = baseline ; for cell
+  white-space = normal ; for cell first
+  text-align = right ; for cell last
+  padding-right = 0 ; for cell last
+  background = none ; for head
+  font-size = 0.8125rem ; for head
+  font-weight = 600 ; for head
+  color = theme.muted ; for head
+  width = 34% ; for head first
+  width = 7rem ; for head last
+$endstyle
+
+$-- a due cost and its payment on one line: what | paid on | AU$ taken | button
+$style[payHead]
+  display = grid
+  grid-template-columns = minmax(0,1fr) 8.5rem 6.5rem 9.5rem
+  gap = 8
+  font-size = 0.8125rem
+  font-weight = 600
+  color = theme.muted
+  border-bottom = 1px solid theme.border
+  padding-bottom = 4
+  display = none ; phone
+$endstyle
+
+$style[payRow]
+  display = grid
+  grid-template-columns = minmax(0,1fr) 8.5rem 6.5rem 9.5rem
+  gap = 8
+  align-items = center
+  max-width = none
+  padding = 6 0
+  border-bottom = 1px solid theme.border
+  grid-template-columns = 1fr 1fr ; phone
+  grid-column = 1 / -1 ; phone for paragraph
+  grid-column = 1 / -1 ; phone for button
+  min-height = 36 ; for input
+  padding = 4 8 ; for input
+  min-height = 36 ; for button
+  padding = 0 12 ; for button
+  position = absolute ; for label
+  width = 1px ; for label
+  height = 1px ; for label
+  overflow = hidden ; for label
+  clip = rect(0 0 0 0) ; for label
+  white-space = nowrap ; for label
+  min-width = 0 ; for field
+  width = 100% ; for input
+  position = static ; phone for label
+  width = auto ; phone for label
+  height = auto ; phone for label
+  clip = auto ; phone for label
+  font-size = 0.8125rem ; phone for label
+$endstyle
+
+$-- the entry forms: two fields a line, compact
+$style[entry]
+  display = grid
+  grid-template-columns = 1fr 1fr
+  gap = 8 12
+  max-width = none
+  margin-top = 8
+  font-size = 0.875rem ; for label
+  min-height = 36 ; for input
+  padding = 4 8 ; for input
+  grid-column = 1 / -1 ; for field first
+  justify-self = start ; for button
+  grid-column = 1 / -1 ; for button
+  min-height = 36 ; for button
+  min-width = 0 ; for field
+  width = 100% ; for input
+$endstyle
+
+$style[plain]
+  color = theme.text
+$endstyle
+
+$style[title]
+  font-size = 1.25rem
+$endstyle
+
+$-- the cost tables on a phone: the group heading already gives the month total, so the last column goes
+$style[costs]
+  display = none ; phone for cell last
+$endstyle

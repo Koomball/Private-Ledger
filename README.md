@@ -34,6 +34,10 @@ To change a cost or fix a wrong entry, edit `ledger.nail` in a text editor and r
 - `modules/ledger.naja`: loading, saving, dates and totals
 - `tools/example.naja`: an example ledger
 
+## AI Disclosure
+
+This project *"Private-Ledger"* was programmed using the assistance of AI, this was done to assist in programming & training. All creative decisions are planned & decided by a human developer.
+
 ## Licence
 
 Apache License 2.0: see [LICENSE](LICENSE).
